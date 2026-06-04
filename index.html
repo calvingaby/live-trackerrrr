@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Live Tracker"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Live Tracker</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131e;
+  --border: #1e1e30;
+  --accent: #00ff88;
+  --red: #ff4466;
+  --warn: #ffaa00;
+  --text: #e8e8f0;
+  --muted: #55556a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+
+/* ── HEADER ── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;
+  background:rgba(10,10,15,0.95);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(10px);
+}
+.hdr-title{font-size:16px;font-weight:700;letter-spacing:0.04em}
+.hdr-title span{color:var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:6px;transition:background .3s}
+.dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent);animation:blink 1.4s infinite}
+.dot.warn{background:var(--warn)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.status-txt{font-size:11px;font-family:monospace;color:var(--muted)}
+.offline-pill{display:none;font-size:10px;font-weight:700;font-family:monospace;padding:3px 9px;border-radius:20px;background:rgba(255,170,0,.12);border:1px solid var(--warn);color:var(--warn);letter-spacing:.08em}
+
+/* ── INSTALL BANNER ── */
+.install-box{
+  margin:14px 16px 0;
+  background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.25);
+  border-radius:12px;padding:14px;font-size:13px;line-height:1.5;color:var(--muted);
+  display:none;
+}
+.install-box strong{color:var(--accent);display:block;margin-bottom:4px;font-size:14px}
+.install-close{float:right;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;margin-top:-2px}
+.install-btn{
+  display:none;margin-top:10px;padding:9px 18px;
+  background:var(--accent);color:#000;border:none;border-radius:8px;
+  font-size:13px;font-weight:700;cursor:pointer;width:100%;
+}
+
+/* ── MAIN ── */
+.page{padding:16px;max-width:480px;margin:0 auto}
+
+/* ── INPUT CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:13px}
+.card-lbl{font-size:10px;font-family:monospace;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}
+label{font-size:11px;color:var(--muted);font-family:monospace;display:block;margin-bottom:4px}
+input[type=number]{
+  width:100%;padding:10px 11px;
+  border:1px solid var(--border);border-radius:9px;
+  font-size:15px;font-family:monospace;
+  background:var(--bg);color:var(--text);
+  -webkit-appearance:none;appearance:none;transition:border-color .2s;
+}
+input[type=number]:focus{outline:none;border-color:var(--accent)}
+input[type=number]::placeholder{color:var(--muted)}
+.btn-gps{
+  width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;
+  background:transparent;color:var(--text);font-size:13px;font-family:monospace;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:border-color .2s;
+}
+.btn-gps:hover{border-color:var(--accent);color:var(--accent)}
+.err{font-size:12px;color:var(--red);margin-top:8px;display:none;padding:8px 11px;background:rgba(255,68,102,.08);border-radius:8px;border-left:2px solid var(--red);font-family:monospace}
+
+/* ── BUTTONS ── */
+.btn-start{
+  width:100%;padding:15px;border:none;border-radius:13px;
+  background:var(--accent);color:#000;font-size:16px;font-weight:800;
+  cursor:pointer;letter-spacing:.04em;margin-bottom:10px;
+  box-shadow:0 4px 20px rgba(0,255,136,.25);transition:opacity .2s,transform .1s;
+}
+.btn-start:active{transform:scale(.98);opacity:.85}
+.btn-stop{
+  width:100%;padding:13px;border:1px solid var(--red);border-radius:13px;
+  background:transparent;color:var(--red);font-size:14px;font-weight:700;
+  cursor:pointer;display:none;transition:background .2s;margin-bottom:10px;
+}
+.btn-stop:active{background:rgba(255,68,102,.1)}
+
+/* ── DISTANCE HERO ── */
+.hero{
+  text-align:center;padding:28px 16px 20px;
+  display:none;
+}
+.hero-lbl{font-size:11px;font-family:monospace;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:10px}
+.hero-num{
+  font-family:monospace;font-size:clamp(56px,20vw,88px);font-weight:700;
+  line-height:1;color:var(--accent);letter-spacing:-2px;
+  transition:color .4s;
+}
+.hero-num.arrived-col{color:var(--warn)}
+.hero-unit{font-family:monospace;font-size:17px;color:var(--muted);margin-top:6px;letter-spacing:.08em}
+
+/* ── PROGRESS BAR ── */
+.prog-wrap{margin:20px 0 6px;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--accent),#00ccff);border-radius:3px;width:0%;transition:width .7s ease}
+.prog-labels{display:flex;justify-content:space-between;font-size:10px;font-family:monospace;color:var(--muted);margin-top:4px}
+
+/* ── ARRIVED ── */
+.arrived-box{
+  display:none;
+  background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.3);
+  border-radius:12px;padding:14px;text-align:center;margin-bottom:13px;
+  font-size:15px;font-weight:700;color:var(--accent);
+}
+
+/* ── STATS GRID ── */
+.stats{display:none;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:13px}
+.stat-lbl{font-size:10px;font-family:monospace;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.stat-val{font-size:21px;font-family:monospace;font-weight:700;color:var(--text)}
+.stat-val.green{color:var(--accent)}
+.stat-val.yellow{color:var(--warn)}
+
+/* ── COMPASS ── */
+.compass-card{
+  display:none;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:18px;
+  align-items:center;flex-direction:column;
+  margin-bottom:13px;
+}
+.compass-card-lbl{font-size:10px;font-family:monospace;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px;align-self:flex-start}
+
+/* ── MAPS LINK ── */
+.maps-btn{
+  display:none;width:100%;padding:12px;
+  border:1px solid var(--border);border-radius:12px;
+  background:transparent;color:var(--muted);
+  font-size:13px;font-family:monospace;
+  text-decoration:none;align-items:center;justify-content:center;gap:8px;
+  transition:border-color .2s,color .2s;margin-bottom:13px;
+}
+.maps-btn:hover{border-color:var(--text);color:var(--text)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-title">Live <span>Tracker</span></div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="offline-pill" id="offlinePill">OFFLINE</span>
+    <div><span class="dot" id="dot"></span><span class="status-txt" id="statusTxt">IDLE</span></div>
+  </div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div class="install-box" id="installBox">
+  <button class="install-close" onclick="closeInstall()">×</button>
+  <strong>📲 Install this app on your phone</strong>
+  <span id="installMsg">Tap your browser menu → "Add to Home Screen"</span>
+  <button class="install-btn" id="installBtn">Tap to Install</button>
+</div>
+
+<div class="page">
+
+  <!-- DISTANCE HERO -->
+  <div class="hero" id="hero">
+    <div class="hero-lbl">Distance remaining</div>
+    <div class="hero-num" id="heroNum">—</div>
+    <div class="hero-unit" id="heroUnit">meters</div>
+    <div class="prog-wrap"><div class="prog-bar" id="progBar"></div></div>
+    <div class="prog-labels">
+      <span id="progStart">—</span>
+      <span id="progPct">0% covered</span>
+      <span>0</span>
+    </div>
+  </div>
+
+  <!-- ARRIVED -->
+  <div class="arrived-box" id="arrivedBox">✅ You have arrived!</div>
+
+  <!-- STATS -->
+  <div class="stats" id="statsGrid">
+    <div class="stat"><div class="stat-lbl">Bearing</div><div class="stat-val green" id="sBearing">—</div></div>
+    <div class="stat"><div class="stat-lbl">Direction</div><div class="stat-val" id="sDir">—</div></div>
+    <div class="stat"><div class="stat-lbl">GPS Accuracy</div><div class="stat-val yellow" id="sAcc">—</div></div>
+    <div class="stat"><div class="stat-lbl">GPS Updates</div><div class="stat-val" id="sUpdates">0</div></div>
+  </div>
+
+  <!-- COMPASS -->
+  <div class="compass-card" id="compassCard">
+    <div class="compass-card-lbl">Compass — face this direction</div>
+    <svg id="compassSvg" viewBox="0 0 200 200" width="180" height="180" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="100" r="93" fill="none" stroke="#1e1e30" stroke-width="1.5"/>
+      <circle cx="100" cy="100" r="85" fill="#0d0d18"/>
+      <!-- Cardinal ticks -->
+      <line x1="100" y1="16" x2="100" y2="30" stroke="#1e1e30" stroke-width="2"/>
+      <line x1="100" y1="170" x2="100" y2="184" stroke="#1e1e30" stroke-width="2"/>
+      <line x1="16" y1="100" x2="30" y2="100" stroke="#1e1e30" stroke-width="2"/>
+      <line x1="170" y1="100" x2="184" y2="100" stroke="#1e1e30" stroke-width="2"/>
+      <!-- Labels -->
+      <text x="100" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#ff4466" font-family="monospace">N</text>
+      <text x="100" y="191" text-anchor="middle" font-size="13" fill="#55556a" font-family="monospace">S</text>
+      <text x="187" y="105" text-anchor="middle" font-size="13" fill="#55556a" font-family="monospace">E</text>
+      <text x="13" y="105" text-anchor="middle" font-size="13" fill="#55556a" font-family="monospace">W</text>
+      <!-- Needle group — rotated by JS -->
+      <g id="needleG">
+        <!-- North (green) -->
+        <polygon points="100,30 93,100 107,100" fill="#00ff88"/>
+        <!-- South (dark) -->
+        <polygon points="100,170 93,100 107,100" fill="#2a2a40"/>
+        <!-- Center -->
+        <circle cx="100" cy="100" r="7" fill="#0a0a0f" stroke="#1e1e30" stroke-width="2"/>
+        <circle cx="100" cy="100" r="3" fill="#00ff88"/>
+      </g>
+      <text id="needleDeg" x="100" y="120" text-anchor="middle" font-size="11" fill="#55556a" font-family="monospace"></text>
+    </svg>
+  </div>
+
+  <!-- MAPS LINK -->
+  <a class="maps-btn" id="mapsBtn" href="#" target="_blank">🗺️ Open route in Google Maps ↗</a>
+
+  <!-- INPUT SECTION -->
+  <div id="inputSec">
+    <div class="card">
+      <div class="card-lbl">📍 Destination coordinates</div>
+      <div class="row2">
+        <div><label>LATITUDE</label><input type="number" id="dstLat" placeholder="-6.7924" step="any"/></div>
+        <div><label>LONGITUDE</label><input type="number" id="dstLng" placeholder="39.2083" step="any"/></div>
+      </div>
+    </div>
+    <p class="err" id="errMsg"></p>
+  </div>
+
+  <!-- BUTTONS -->
+  <button class="btn-start" id="btnStart" onclick="startTracking()">▶ START LIVE TRACKING</button>
+  <button class="btn-stop" id="btnStop" onclick="stopTracking()">⏹ STOP TRACKING</button>
+
+</div><!-- /page -->
+
+<script>
+// ── SERVICE WORKER ──────────────────────────────────────
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js')
+    .then(()=>console.log('SW registered'))
+    .catch(e=>console.log('SW error',e));
+}
+
+// ── OFFLINE ─────────────────────────────────────────────
+function syncOnline(){
+  document.getElementById('offlinePill').style.display = navigator.onLine ? 'none' : 'inline-block';
+}
+window.addEventListener('online', syncOnline);
+window.addEventListener('offline', syncOnline);
+syncOnline();
+
+// ── INSTALL PROMPT ──────────────────────────────────────
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  showInstallBanner('android');
+});
+
+window.addEventListener('appinstalled', () => {
+  closeInstall();
+  deferredPrompt = null;
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if(outcome === 'accepted') closeInstall();
+  deferredPrompt = null;
+});
+
+function showInstallBanner(type){
+  const box = document.getElementById('installBox');
+  const btn = document.getElementById('installBtn');
+  const msg = document.getElementById('installMsg');
+  box.style.display = 'block';
+  if(type === 'android'){
+    msg.style.display = 'none';
+    btn.style.display = 'block';
+  } else {
+    msg.textContent = 'Tap the Share button (□↑) at the bottom of Safari, then tap "Add to Home Screen".';
+    msg.style.display = 'block';
+    btn.style.display = 'none';
+  }
+}
+
+function closeInstall(){
+  document.getElementById('installBox').style.display = 'none';
+}
+
+// iOS detection
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+const isStandalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+if(isIOS && !isStandalone){
+  showInstallBanner('ios');
+}
+
+// ── MATH ────────────────────────────────────────────────
+function toRad(d){ return d * Math.PI / 180 }
+function toDeg(r){ return r * 180 / Math.PI }
+
+function calcDist(lat1,lon1,lat2,lon2){
+  const R=6371000, dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1);
+  const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function calcBearing(lat1,lon1,lat2,lon2){
+  const dLon=toRad(lon2-lon1);
+  const y=Math.sin(dLon)*Math.cos(toRad(lat2));
+  const x=Math.cos(toRad(lat1))*Math.sin(toRad(lat2))-Math.sin(toRad(lat1))*Math.cos(toRad(lat2))*Math.cos(dLon);
+  return (toDeg(Math.atan2(y,x))+360)%360;
+}
+
+function toCardinal(b){ return ['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8] }
+
+function fmtNum(m){
+  if(m >= 1000) return { val:(m/1000).toFixed(2), unit:'km' };
+  return { val:Math.round(m).toString(), unit:'meters' };
+}
+
+// ── STATE ────────────────────────────────────────────────
+let watchId   = null;
+let destLat   = null;
+let destLng   = null;
+let startDist = null;  // set on FIRST GPS fix after start
+let updates   = 0;
+let currentAngle = 0;
+
+// ── TRACKING ─────────────────────────────────────────────
+function startTracking(){
+  const err = document.getElementById('errMsg');
+  err.style.display = 'none';
+
+  destLat = parseFloat(document.getElementById('dstLat').value);
+  destLng = parseFloat(document.getElementById('dstLng').value);
+
+  if(isNaN(destLat)||isNaN(destLng)){
+    err.textContent = 'Please enter destination latitude and longitude.';
+    err.style.display = 'block';
+    return;
+  }
+
+  if(!navigator.geolocation){
+    err.textContent = 'Geolocation is not supported on this device/browser.';
+    err.style.display = 'block';
+    return;
+  }
+
+  // Reset
+  startDist = null;
+  updates   = 0;
+
+  // UI switch to tracking mode
+  setUI(true);
+  setStatus('on','GETTING GPS…');
+
+  watchId = navigator.geolocation.watchPosition(
+    onGPS,
+    onGPSError,
+    { enableHighAccuracy:true, maximumAge:0, timeout:20000 }
+  );
+}
+
+function onGPS(pos){
+  const lat = pos.coords.latitude;
+  const lng = pos.coords.longitude;
+  const acc = pos.coords.accuracy;
+
+  const dist    = calcDist(lat, lng, destLat, destLng);
+  const bearing = calcBearing(lat, lng, destLat, destLng);
+
+  // First fix → set start distance
+  if(startDist === null) startDist = dist;
+
+  updates++;
+  setStatus('on','TRACKING');
+
+  // ── Distance display ──
+  const fmt = fmtNum(dist);
+  document.getElementById('heroNum').textContent  = fmt.val;
+  document.getElementById('heroUnit').textContent = fmt.unit;
+
+  // ── Progress bar ──
+  const covered = Math.max(0, startDist - dist);
+  const pct     = startDist > 0 ? Math.min(100, (covered/startDist)*100) : 0;
+  document.getElementById('progBar').style.width = pct.toFixed(1) + '%';
+  const fmtStart = fmtNum(startDist);
+  document.getElementById('progStart').textContent = fmtStart.val + ' ' + fmtStart.unit;
+  document.getElementById('progPct').textContent   = Math.round(pct) + '% covered';
+
+  // ── Arrived check ──
+  const arrived = dist < 10;
+  document.getElementById('arrivedBox').style.display = arrived ? 'block' : 'none';
+  document.getElementById('heroNum').className = 'hero-num' + (arrived ? ' arrived-col' : '');
+  if(arrived) setStatus('warn','ARRIVED');
+
+  // ── Stats ──
+  document.getElementById('sBearing').textContent  = Math.round(bearing) + '°';
+  document.getElementById('sDir').textContent      = toCardinal(bearing);
+  document.getElementById('sAcc').textContent      = Math.round(acc) + ' m';
+  document.getElementById('sUpdates').textContent  = updates;
+
+  // ── Compass needle — smooth rotation ──
+  rotateTo(Math.round(bearing));
+
+  // ── Google Maps link ──
+  document.getElementById('mapsBtn').href = `https://www.google.com/maps/dir/${lat},${lng}/${destLat},${destLng}`;
+}
+
+function onGPSError(e){
+  let msg = 'GPS error. ';
+  if(e.code===1) msg += 'Permission denied — please allow location access.';
+  else if(e.code===2) msg += 'Position unavailable. Move to open area.';
+  else if(e.code===3) msg += 'GPS timed out. Retrying…';
+  setStatus('','GPS ERROR');
+  document.getElementById('errMsg').textContent = msg;
+  document.getElementById('errMsg').style.display = 'block';
+}
+
+function stopTracking(){
+  if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; }
+  setUI(false);
+  setStatus('','IDLE');
+  startDist = null;
+  updates   = 0;
+}
+
+// ── COMPASS SMOOTH ROTATION ──────────────────────────────
+function rotateTo(targetAngle){
+  // Pick shortest rotation path
+  let diff = targetAngle - currentAngle;
+  if(diff > 180)  diff -= 360;
+  if(diff < -180) diff += 360;
+  currentAngle += diff;
+
+  const el = document.getElementById('needleG');
+  el.style.transformOrigin = '100px 100px';
+  el.style.transform = `rotate(${currentAngle}deg)`;
+  // Also set SVG attribute for Safari fallback
+  document.getElementById('needleG').setAttribute('transform',`rotate(${currentAngle} 100 100)`);
+  document.getElementById('needleDeg').textContent = Math.round(targetAngle) + '°';
+}
+
+// ── UI HELPER ─────────────────────────────────────────────
+function setUI(tracking){
+  document.getElementById('inputSec').style.display   = tracking ? 'none'  : 'block';
+  document.getElementById('btnStart').style.display   = tracking ? 'none'  : 'block';
+  document.getElementById('btnStop').style.display    = tracking ? 'block' : 'none';
+  document.getElementById('hero').style.display       = tracking ? 'block' : 'none';
+  document.getElementById('statsGrid').style.display  = tracking ? 'grid'  : 'none';
+  document.getElementById('compassCard').style.display= tracking ? 'flex'  : 'none';
+  document.getElementById('mapsBtn').style.display    = tracking ? 'flex'  : 'none';
+  if(!tracking){
+    document.getElementById('arrivedBox').style.display = 'none';
+    document.getElementById('errMsg').style.display     = 'none';
+    document.getElementById('progBar').style.width      = '0%';
+    document.getElementById('heroNum').textContent      = '—';
+  }
+}
+
+function setStatus(type, text){
+  const dot = document.getElementById('dot');
+  dot.className = 'dot' + (type ? ' '+type : '');
+  document.getElementById('statusTxt').textContent = text;
+}
+</script>
+</body>
+</html>
